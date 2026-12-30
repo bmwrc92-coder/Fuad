@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.calorieGoal is number && data.calorieGoal >= 500 && data.calorieGoal <= 10000 &&
+             data.workoutDaysGoal is number && data.workoutDaysGoal >= 1 && data.workoutDaysGoal <= 7 &&
+             (!('waterGoalMl' in data) || (data.waterGoalMl is number && data.waterGoalMl >= 500 && data.waterGoalMl <= 10000)) &&
+             (!('proteinGoalGrams' in data) || (data.proteinGoalGrams is number && data.proteinGoalGrams >= 0 && data.proteinGoalGrams <= 1000)) &&
+             (!('carbsGoalGrams' in data) || (data.carbsGoalGrams is number && data.carbsGoalGrams >= 0 && data.carbsGoalGrams <= 1000)) &&
+             (!('fatGoalGrams' in data) || (data.fatGoalGrams is number && data.fatGoalGrams >= 0 && data.fatGoalGrams <= 1000)) &&
+             (!('weightTargetKg' in data) || (data.weightTargetKg is number && data.weightTargetKg >= 20 && data.weightTargetKg <= 500)) &&
+             (!('currentWeightKg' in data) || (data.currentWeightKg is number && data.currentWeightKg >= 20 && data.currentWeightKg <= 500));
+    }
+
+    function isValidWorkout(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.workoutType is string && data.workoutType.size() <= 50 &&
+             data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 1440 &&
+             data.caloriesBurned is number && data.caloriesBurned >= 0 && data.caloriesBurned <= 10000 &&
+             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('intensity' in data) || (data.intensity is string && data.intensity.size() <= 50)) &&
+             (!('exercisesJson' in data) || (data.exercisesJson is string && data.exercisesJson.size() <= 20000));
+    }
+
+    function isValidMeal(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.mealType is string && data.mealType.size() <= 50 &&
+             data.calories is number && data.calories >= 0 && data.calories <= 10000 &&
+             (!('proteinGrams' in data) || (data.proteinGrams is number && data.proteinGrams >= 0 && data.proteinGrams <= 1000)) &&
+             (!('carbsGrams' in data) || (data.carbsGrams is number && data.carbsGrams >= 0 && data.carbsGrams <= 1000)) &&
+             (!('fatGrams' in data) || (data.fatGrams is number && data.fatGrams >= 0 && data.fatGrams <= 1000)) &&
+             data.date is string && data.date.size() >= 8 && data.date.size() <= 20;
+    }
+
+    function isValidDailyLog(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+             (!('waterMl' in data) || (data.waterMl is number && data.waterMl >= 0 && data.waterMl <= 20000)) &&
+             (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 20 && data.weightKg <= 500));
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      // User profile subcollection
+      match /profile/{profileId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().userId == userId &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidUserProfile(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidUserProfile(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      // Workouts subcollection
+      match /workouts/{workoutId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(workoutId) &&
+                         incoming().userId == userId &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidWorkout(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(workoutId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidWorkout(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      // Meals subcollection
+      match /meals/{mealId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(mealId) &&
+                         incoming().userId == userId &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidMeal(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(mealId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidMeal(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      // Daily Logs (water, weight) subcollection
+      match /dailyLogs/{logId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().userId == userId &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidDailyLog(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidDailyLog(incoming());
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

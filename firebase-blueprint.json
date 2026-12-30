@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User fitness profile, weight, and calorie/macro goals",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "calorieGoal": { "type": "number" },
+        "workoutDaysGoal": { "type": "number" },
+        "waterGoalMl": { "type": "number" },
+        "proteinGoalGrams": { "type": "number" },
+        "carbsGoalGrams": { "type": "number" },
+        "fatGoalGrams": { "type": "number" },
+        "weightTargetKg": { "type": "number" },
+        "currentWeightKg": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "calorieGoal", "workoutDaysGoal", "createdAt"]
+    },
+    "Workout": {
+      "title": "Workout",
+      "description": "Logged workout session with exercises, duration, and calories burned",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "workoutType": { "type": "string" },
+        "durationMinutes": { "type": "number" },
+        "caloriesBurned": { "type": "number" },
+        "date": { "type": "string" },
+        "notes": { "type": "string" },
+        "intensity": { "type": "string" },
+        "exercisesJson": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "workoutType", "durationMinutes", "caloriesBurned", "date", "createdAt"]
+    },
+    "Meal": {
+      "title": "Meal",
+      "description": "Logged food/meal item with calories and macronutrients",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mealType": { "type": "string" },
+        "calories": { "type": "number" },
+        "proteinGrams": { "type": "number" },
+        "carbsGrams": { "type": "number" },
+        "fatGrams": { "type": "number" },
+        "date": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mealType", "calories", "date", "createdAt"]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Daily metrics such as water intake and recorded weight",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "waterMl": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{profileId}": {
+      "schema": "UserProfile",
+      "description": "User profile with goals and targets"
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": "Workout",
+      "description": "User logged workouts"
+    },
+    "/users/{userId}/meals/{mealId}": {
+      "schema": "Meal",
+      "description": "User logged meals with calories and macros"
+    },
+    "/users/{userId}/dailyLogs/{logId}": {
+      "schema": "DailyLog",
+      "description": "User daily health tracking data (water, weight)"
+    }
+  }
+}

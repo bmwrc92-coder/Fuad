@@ -1,0 +1,6 @@
+{
+  "name": "FitPulse",
+  "description": "Comprehensive fitness tracker to log workouts, track daily calorie intake and macros, view progress charts, and achieve fitness goals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
